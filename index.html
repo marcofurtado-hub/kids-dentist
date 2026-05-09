@@ -10,13 +10,21 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#fff5e0;font-family:'Comic Sans MS','Chalkboard SE','Trebuchet MS',sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 
-/* === STAGE: where the game lives === */
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#mouth-wrap{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;background:url('empty-mouth.webp') center center/contain no-repeat;background-color:#fff5e0;flex-shrink:0}
 
-/* The mouth image is anchored to a fixed-aspect wrapper so all hit zones stay aligned */
-#mouth-wrap{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;background:url('mouth-bg.webp') center center/contain no-repeat;background-color:#fff5e0;flex-shrink:0}
+/* TOOTH SPRITES — absolutely positioned over the empty-mouth image */
+.tooth{position:absolute;width:11%;aspect-ratio:1;pointer-events:none;will-change:transform,filter;transform:translate(-50%,-50%) scale(0);transition:transform 0.5s cubic-bezier(0.5,1.7,0.5,1),opacity 0.4s,filter 0.3s}
+.tooth.spawned{transform:translate(-50%,-50%) scale(1)}
+.tooth.dirty{filter:hue-rotate(-30deg) brightness(0.85) saturate(1.6)}
+.tooth.dirty::after{content:'';position:absolute;inset:20% 25% 30% 25%;background:radial-gradient(circle at 30% 40%,rgba(220,180,40,0.6),transparent 60%),radial-gradient(circle at 70% 60%,rgba(200,150,30,0.5),transparent 50%);border-radius:50%;pointer-events:none}
+.tooth.extracted{transform:translate(-50%,-150%) scale(0.5) rotate(540deg);opacity:0;pointer-events:none}
+.tooth img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.18))}
+.tooth.shake img{animation:toothShake 0.12s ease-in-out infinite alternate}
+@keyframes toothShake{from{transform:translate(-2px,0) rotate(-3deg)}to{transform:translate(2px,0) rotate(3deg)}}
+.tooth.glow{filter:drop-shadow(0 0 12px rgba(255,220,80,0.9)) drop-shadow(0 0 24px rgba(255,180,40,0.6))}
 
-/* === HUD === */
+/* HUD */
 #hud{position:fixed;top:0;left:0;right:0;z-index:50;padding:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .hud-pill{background:rgba(255,255,255,0.92);border:3px solid #ff8aa8;border-radius:18px;padding:6px 14px;box-shadow:0 4px 0 #ffc4d6;display:flex;align-items:center;gap:8px}
 .hud-pill .icon{font-size:24px;line-height:1}
@@ -26,40 +34,36 @@ html,body{width:100%;height:100%;overflow:hidden;background:#fff5e0;font-family:
 #progress-bar .bar{width:120px;height:14px;background:rgba(255,200,220,0.5);border:2px solid #ff8aa8;border-radius:8px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,0.1)}
 #progress-bar .fill{height:100%;background:linear-gradient(90deg,#ffd47a,#ff8aa8);width:0%;transition:width 0.4s cubic-bezier(0.5,1.5,0.5,1);border-radius:6px}
 
-/* === PHASE BANNER === */
+/* PHASE BANNER */
 #banner{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%) scale(0);z-index:40;pointer-events:none;text-align:center;opacity:0;transition:opacity 0.3s,transform 0.6s cubic-bezier(0.5,1.7,0.5,1)}
 #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #banner .emoji{font-size:80px;margin-bottom:8px;filter:drop-shadow(0 4px 0 rgba(0,0,0,0.15))}
 #banner .text{font-size:32px;font-weight:bold;color:#fff;text-shadow:0 3px 0 #ff8aa8,0 4px 6px rgba(0,0,0,0.2);letter-spacing:2px;line-height:1}
 #banner .sub{font-size:14px;color:#fff;margin-top:6px;text-shadow:0 1px 2px rgba(0,0,0,0.3);letter-spacing:1px}
 
-/* === TOOL: cursor-following sprite === */
+/* TOOL */
 #tool{position:fixed;width:120px;height:120px;pointer-events:none;z-index:30;will-change:transform;transform:translate(-50%,-50%);transition:opacity 0.25s}
 #tool img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.15))}
 #tool.active img{animation:wiggle 0.18s ease-in-out infinite alternate}
 @keyframes wiggle{from{transform:rotate(-4deg) scale(1)}to{transform:rotate(4deg) scale(1.04)}}
 
-/* === EFFECTS LAYER (particles, overlays) === */
-#fx-layer{position:absolute;inset:0;pointer-events:none;z-index:20}
+/* EFFECTS LAYER */
+#fx-layer{position:absolute;inset:0;pointer-events:none;z-index:25}
 .particle{position:absolute;pointer-events:none;will-change:transform,opacity;font-size:24px;line-height:1}
-.tooth-overlay{position:absolute;pointer-events:none;border-radius:50%}
-.cavity-mark{background:radial-gradient(circle,#1a0608 30%,#3a1418 60%,transparent 75%);transition:transform 0.2s;will-change:transform}
-.gap-mark{background:radial-gradient(circle,#a83458 0%,#cc4070 100%);box-shadow:inset 0 -2px 4px rgba(0,0,0,0.2);animation:gapPop 0.4s cubic-bezier(0.5,1.7,0.5,1)}
-@keyframes gapPop{from{transform:scale(0)}to{transform:scale(1)}}
-.clean-mark{background:radial-gradient(circle,rgba(255,255,255,0.85) 30%,rgba(255,255,255,0) 75%);animation:cleanPop 0.5s ease-out forwards}
-@keyframes cleanPop{0%{transform:scale(0);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.flash-ring{position:absolute;border-radius:50%;border:4px solid #fff;pointer-events:none;animation:ringPop 0.5s ease-out forwards}
+@keyframes ringPop{0%{transform:scale(0);opacity:1}100%{transform:scale(2.4);opacity:0}}
 
-/* === INTRO SCREEN === */
+/* INTRO */
 #intro{position:fixed;inset:0;z-index:100;background:linear-gradient(180deg,#ffd6e8 0%,#fff5e0 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;cursor:pointer}
 #intro.hide{opacity:0;pointer-events:none;transition:opacity 0.5s}
 #intro h1{font-size:54px;color:#ff5a85;text-shadow:0 4px 0 #fff,0 6px 0 #ff8aa8,0 7px 12px rgba(0,0,0,0.2);margin-bottom:6px;line-height:1;letter-spacing:1px;animation:bounce 1s ease-in-out infinite alternate}
 @keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-6px)}}
 #intro .sub{color:#c0356a;font-size:18px;margin-bottom:24px;font-weight:bold;letter-spacing:1px}
-#intro .preview{width:80%;max-width:280px;aspect-ratio:9/16;background:url('mouth-bg.webp') center center/contain no-repeat;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.15);margin-bottom:24px}
+#intro .preview{width:80%;max-width:280px;aspect-ratio:9/16;background:url('empty-mouth.webp') center center/contain no-repeat;border-radius:24px;box-shadow:0 12px 30px rgba(0,0,0,0.15);margin-bottom:24px}
 #intro .tap{background:#ff5a85;color:#fff;padding:14px 36px;border-radius:32px;font-size:22px;font-weight:bold;letter-spacing:2px;box-shadow:0 6px 0 #c0356a,0 10px 20px rgba(0,0,0,0.15);animation:pulseBtn 0.8s ease-in-out infinite alternate}
 @keyframes pulseBtn{from{transform:scale(1)}to{transform:scale(1.06)}}
 
-/* === END SCREEN === */
+/* END */
 #end{position:fixed;inset:0;z-index:100;background:linear-gradient(180deg,#ffd6e8 0%,#fff5e0 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #end.show{display:flex;animation:fadeIn 0.6s}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -70,7 +74,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#fff5e0;font-family:
 #end .cta{background:linear-gradient(180deg,#7eda52,#3ba321);color:#fff;padding:18px 44px;border-radius:36px;font-size:24px;font-weight:bold;letter-spacing:2px;border:none;box-shadow:0 6px 0 #2d7a18,0 10px 20px rgba(0,0,0,0.15);cursor:pointer;animation:pulseBtn 0.8s ease-in-out infinite alternate;font-family:inherit}
 #end .cta:active{transform:translateY(2px) scale(0.96);box-shadow:0 3px 0 #2d7a18}
 
-/* Confetti for end screen */
 #confetti{position:fixed;inset:0;z-index:99;pointer-events:none}
 .confetti-piece{position:absolute;width:14px;height:14px;border-radius:3px;will-change:transform,opacity}
 </style>
@@ -79,6 +82,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#fff5e0;font-family:
 
 <div id="stage">
   <div id="mouth-wrap">
+    <div id="teeth-layer"></div>
     <div id="fx-layer"></div>
   </div>
 </div>
@@ -112,7 +116,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#fff5e0;font-family:
 <div id="end">
   <h2>BOA, DOUTOR!</h2>
   <div class="stars">⭐⭐⭐</div>
-  <div class="msg">Você salvou o sorriso!<br>Quer brincar de novo?</div>
+  <div class="msg">Você salvou os dentinhos!<br>Quer brincar de novo?</div>
   <button class="cta" id="cta-btn">JOGAR AGORA</button>
 </div>
 
@@ -124,8 +128,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#fff5e0;font-family:
 // ============================================================================
 const CTA_URL = 'https://play.google.com/store/apps/details?id=com.example.kidsdentist';
 
-// Tool sprite URLs — replaced at runtime by inlined data URIs (set by build)
-// For now they're placeholders pointing to local files
 const TOOL_IMAGES = {
   brush:  'brush.webp',
   floss:  'floss.webp',
@@ -133,53 +135,64 @@ const TOOL_IMAGES = {
   pliers: 'pliers.webp',
 };
 
-// Tooth hit zones — coordinates relative to the mouth-wrap (0-1 normalized)
-// Manually mapped to the visible teeth in mouth-bg.webp
-const TOOTH_POSITIONS = {
-  // dirty teeth (yellow plaque) — Phase 1 (brush)
-  d1: { x: 0.30, y: 0.30, kind: 'dirty' },
-  d2: { x: 0.45, y: 0.27, kind: 'dirty' },
-  d3: { x: 0.36, y: 0.62, kind: 'dirty' },
-  d4: { x: 0.55, y: 0.65, kind: 'dirty' },
-  // gaps to floss — Phase 2
-  g1: { x: 0.40, y: 0.30, kind: 'gap' },
-  g2: { x: 0.52, y: 0.62, kind: 'gap' },
-  // cavity teeth (black holes) — Phase 3 (drill)
-  c1: { x: 0.27, y: 0.42, kind: 'cavity' },
-  c2: { x: 0.62, y: 0.55, kind: 'cavity' },
-  // rotten tooth (big yellow-brown chunk on upper-right) — Phase 4 (pliers)
-  r1: { x: 0.66, y: 0.30, kind: 'rotten' },
+const TOOTH_SPRITE = {
+  clean:  'tooth-clean.webp',
+  cavity: 'tooth-cavity.webp',
+  rotten: 'tooth-rotten.webp',
 };
 
-// Phase config — each phase targets a specific kind, uses a specific tool
-const PHASES = [
-  { id: 'brush',  tool: 'brush',  kind: 'dirty',   icon: '🪥', name: 'Escovar', sub: 'arrasta nos amarelos' },
-  { id: 'floss',  tool: 'floss',  kind: 'gap',     icon: '🧵', name: 'Fio Dental', sub: 'passa entre os dentes' },
-  { id: 'drill',  tool: 'drill',  kind: 'cavity',  icon: '🔧', name: 'Motorzinho', sub: 'segura na cárie preta' },
-  { id: 'pliers', tool: 'pliers', kind: 'rotten',  icon: '🦷', name: 'Alicate', sub: 'puxa o dente podre' },
+// 12 tooth slots positioned along the empty-mouth's gum arcs
+// (x, y normalized 0-1 relative to mouth-wrap)
+// Each tooth has an INITIAL state that determines what the player does.
+// state options: 'clean' | 'dirty' | 'cavity' | 'rotten'
+const TOOTH_SLOTS = [
+  // ---- TOP arc (along the upper gum line inside the open mouth)
+  { id: 't0', x: 0.25, y: 0.55, state: 'dirty'  },
+  { id: 't1', x: 0.34, y: 0.52, state: 'cavity' },
+  { id: 't2', x: 0.44, y: 0.50, state: 'clean'  },
+  { id: 't3', x: 0.55, y: 0.50, state: 'dirty'  },
+  { id: 't4', x: 0.65, y: 0.52, state: 'rotten' },
+  { id: 't5', x: 0.74, y: 0.55, state: 'clean'  },
+  // ---- BOTTOM arc (along the lower gum line)
+  { id: 't6', x: 0.27, y: 0.74, state: 'dirty'  },
+  { id: 't7', x: 0.36, y: 0.77, state: 'clean'  },
+  { id: 't8', x: 0.45, y: 0.78, state: 'cavity' },
+  { id: 't9', x: 0.55, y: 0.78, state: 'dirty'  },
+  { id: 't10', x: 0.64, y: 0.77, state: 'clean' },
+  { id: 't11', x: 0.73, y: 0.74, state: 'clean' },
 ];
 
-const HIT_RADIUS = 0.07;       // hit radius in normalized coords (relative to mouth-wrap)
-const BRUSH_HOLD = 0.6;        // seconds of contact to clean a dirty tooth
-const FLOSS_HOLD = 0.5;
-const DRILL_HOLD = 0.9;
-const PLIERS_HOLD = 0.8;
+const FLOSS_GAPS = [
+  { id: 'g0', x: 0.39, y: 0.51 },
+  { id: 'g1', x: 0.50, y: 0.50 },
+  { id: 'g2', x: 0.50, y: 0.78 },
+];
+
+// Phase config
+const PHASES = [
+  { id: 'brush',  tool: 'brush',  icon: '🪥', name: 'Escovar',     sub: 'arrasta nos dentes amarelos',  hold: 0.55 },
+  { id: 'floss',  tool: 'floss',  icon: '🧵', name: 'Fio Dental',  sub: 'passa o fio entre os dentes',  hold: 0.45 },
+  { id: 'drill',  tool: 'drill',  icon: '🔧', name: 'Motorzinho',  sub: 'segura na cárie preta',        hold: 0.85 },
+  { id: 'pliers', tool: 'pliers', icon: '🦷', name: 'Alicate',     sub: 'puxa o dente podre pra fora',  hold: 0.75 },
+];
+
+const HIT_RADIUS_PCT = 0.075;  // hit radius in normalized coords
 
 // ============================================================================
 // STATE
 // ============================================================================
 let phaseIdx = 0;
 let phase = PHASES[0];
-let pointer = { x: 0, y: 0, active: false, lastUpdate: 0 };
-let toothState = {};         // toothId -> {progress: 0..1, done: bool}
-let elapsed = 0;
-let lastFrame = performance.now();
+let pointer = { x: 0, y: 0, active: false };
+let teeth = {};       // id -> {state, progress, el, slot}
+let gapsDone = {};    // floss gap id -> bool
 let started = false;
 let ended = false;
+let lastFrame = performance.now();
 
 // DOM refs
-const stageEl = document.getElementById('stage');
 const wrapEl = document.getElementById('mouth-wrap');
+const teethLayer = document.getElementById('teeth-layer');
 const fxEl = document.getElementById('fx-layer');
 const toolEl = document.getElementById('tool');
 const toolImgEl = document.getElementById('tool-img');
@@ -198,15 +211,32 @@ const endEl = document.getElementById('end');
 // INIT
 // ============================================================================
 function init() {
-  // Set tool image src
-  toolImgEl.src = TOOL_IMAGES[phase.tool];
-
-  // Initialize tooth state
-  for (const id in TOOTH_POSITIONS) {
-    toothState[id] = { progress: 0, done: false };
+  // Build tooth sprites from slots
+  for (const slot of TOOTH_SLOTS) {
+    const el = document.createElement('div');
+    el.className = 'tooth';
+    el.style.left = (slot.x * 100) + '%';
+    el.style.top = (slot.y * 100) + '%';
+    const img = document.createElement('img');
+    img.src = TOOTH_SPRITE[slot.state === 'dirty' ? 'clean' : slot.state];  // dirty uses clean sprite + filter
+    el.appendChild(img);
+    if (slot.state === 'dirty') el.classList.add('dirty');
+    if (slot.state === 'rotten') el.classList.add('shake');  // wiggling rotten tooth
+    teethLayer.appendChild(el);
+    teeth[slot.id] = { state: slot.state, progress: 0, el, img, slot };
   }
+  // Stagger spawn animation
+  setTimeout(() => {
+    Object.values(teeth).forEach((t, i) => {
+      setTimeout(() => t.el.classList.add('spawned'), i * 60);
+    });
+  }, 100);
 
-  // Pointer events — both touch and mouse
+  // Tool init
+  toolImgEl.src = TOOL_IMAGES[phase.tool];
+  toolEl.style.opacity = '0';
+
+  // Pointer events
   document.addEventListener('mousemove', onPointerMove);
   document.addEventListener('mousedown', onPointerDown);
   document.addEventListener('mouseup', onPointerUp);
@@ -214,20 +244,13 @@ function init() {
   document.addEventListener('touchmove', onPointerMove, { passive: false });
   document.addEventListener('touchend', onPointerUp);
 
-  // Intro tap
   introEl.addEventListener('click', startGame);
   introEl.addEventListener('touchstart', e => { e.preventDefault(); startGame(); }, { passive: false });
-
-  // CTA
   document.getElementById('cta-btn').addEventListener('click', () => {
     if (window.mraid) window.mraid.open(CTA_URL);
     else window.open(CTA_URL, '_blank');
   });
 
-  // Hide tool initially (until pointer is active)
-  toolEl.style.opacity = '0';
-
-  // Start the loop
   requestAnimationFrame(loop);
 }
 
@@ -275,9 +298,6 @@ function onPointerUp() {
   toolEl.classList.remove('active');
 }
 
-// ============================================================================
-// COORD HELPERS — convert pointer screen coords to mouth-wrap normalized
-// ============================================================================
 function getPointerInMouth() {
   const r = wrapEl.getBoundingClientRect();
   const x = (pointer.x - r.left) / r.width;
@@ -295,7 +315,7 @@ function setPhase(i) {
   hudIconEl.textContent = phase.icon;
   hudTextEl.textContent = phase.name;
   progressLabelEl.textContent = `FASE ${i+1}/${PHASES.length}`;
-  updateProgressBar();
+  updateProgress();
   showBanner(phase.icon, phase.name.toUpperCase(), phase.sub);
 }
 
@@ -309,22 +329,26 @@ function showBanner(emoji, text, sub) {
   setTimeout(() => bannerEl.classList.remove('show'), 1800);
 }
 
-function updateProgressBar() {
-  // Total active targets across all phases
-  let totalDone = 0, totalAll = 0;
-  for (const id in TOOTH_POSITIONS) {
-    totalAll++;
-    if (toothState[id].done) totalDone++;
-  }
-  progressFillEl.style.width = `${(totalDone / totalAll) * 100}%`;
+function updateProgress() {
+  // Total progress across all phases
+  let done = 0, total = 0;
+  // Brush targets = dirty
+  for (const id in teeth) { const s = teeth[id].slot.state; if (s === 'dirty') { total++; if (teeth[id].state === 'clean') done++; } }
+  // Floss targets
+  for (const g of FLOSS_GAPS) { total++; if (gapsDone[g.id]) done++; }
+  // Drill targets = cavity
+  for (const id in teeth) { const s = teeth[id].slot.state; if (s === 'cavity') { total++; if (teeth[id].state === 'clean') done++; } }
+  // Pliers targets = rotten
+  for (const id in teeth) { const s = teeth[id].slot.state; if (s === 'rotten') { total++; if (teeth[id].state === 'extracted') done++; } }
+  progressFillEl.style.width = `${(done / total) * 100}%`;
 }
 
 function checkPhaseComplete() {
-  // All teeth of current phase's kind done?
-  for (const id in TOOTH_POSITIONS) {
-    if (TOOTH_POSITIONS[id].kind === phase.kind && !toothState[id].done) return false;
-  }
-  return true;
+  if (phase.id === 'brush')  return Object.values(teeth).every(t => t.slot.state !== 'dirty' || t.state === 'clean');
+  if (phase.id === 'floss')  return FLOSS_GAPS.every(g => gapsDone[g.id]);
+  if (phase.id === 'drill')  return Object.values(teeth).every(t => t.slot.state !== 'cavity' || t.state === 'clean');
+  if (phase.id === 'pliers') return Object.values(teeth).every(t => t.slot.state !== 'rotten' || t.state === 'extracted');
+  return false;
 }
 
 function advancePhase() {
@@ -345,80 +369,122 @@ function endGame() {
 }
 
 // ============================================================================
-// HIT DETECTION + INTERACTION
+// INTERACTION
 // ============================================================================
 function processInteraction(dt) {
   if (!pointer.active || !started || ended) return;
   const p = getPointerInMouth();
   if (!p.inside) return;
 
-  // Find closest tooth of current phase's kind
-  let best = null, bestDist = HIT_RADIUS * HIT_RADIUS;
-  for (const id in TOOTH_POSITIONS) {
-    const t = TOOTH_POSITIONS[id];
-    if (t.kind !== phase.kind) continue;
-    if (toothState[id].done) continue;
-    const dx = t.x - p.x, dy = t.y - p.y;
-    const d2 = dx*dx + dy*dy;
-    if (d2 < bestDist) { bestDist = d2; best = id; }
+  if (phase.id === 'brush')  return processBrush(dt, p);
+  if (phase.id === 'floss')  return processFloss(dt, p);
+  if (phase.id === 'drill')  return processDrill(dt, p);
+  if (phase.id === 'pliers') return processPliers(dt, p);
+}
+
+function findClosestTooth(p, predicate) {
+  let best = null, bestD = HIT_RADIUS_PCT * HIT_RADIUS_PCT;
+  for (const id in teeth) {
+    const t = teeth[id];
+    if (!predicate(t)) continue;
+    const dx = t.slot.x - p.x, dy = t.slot.y - p.y;
+    const d = dx*dx + dy*dy;
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  return best;
+}
+
+function processBrush(dt, p) {
+  const t = findClosestTooth(p, t => t.slot.state === 'dirty' && t.state === 'dirty');
+  if (!t) return;
+  t.progress += dt / phase.hold;
+  spawnSparkleAt(p);
+  // Fade the dirty filter as progress increases
+  t.el.style.filter = `hue-rotate(${-30 * (1 - t.progress)}deg) brightness(${0.85 + 0.15 * t.progress}) saturate(${1.6 - 0.6 * t.progress})`;
+  if (t.progress >= 1) {
+    t.state = 'clean';
+    t.el.classList.remove('dirty');
+    t.el.style.filter = '';
+    burstParticles(p, ['✨','⭐','💫','💖'], 10);
+    flashRing(p, '#fff');
+    playPing();
+    updateProgress();
+    if (checkPhaseComplete()) advancePhase();
+  }
+}
+
+function processFloss(dt, p) {
+  // Find nearest gap
+  let best = null, bestD = HIT_RADIUS_PCT * HIT_RADIUS_PCT;
+  for (const g of FLOSS_GAPS) {
+    if (gapsDone[g.id]) continue;
+    const dx = g.x - p.x, dy = g.y - p.y;
+    const d = dx*dx + dy*dy;
+    if (d < bestD) { bestD = d; best = g; }
   }
   if (!best) return;
-
-  const HOLD_TIME = phase.id === 'brush' ? BRUSH_HOLD : phase.id === 'floss' ? FLOSS_HOLD : phase.id === 'drill' ? DRILL_HOLD : PLIERS_HOLD;
-  toothState[best].progress += dt / HOLD_TIME;
-
-  // Spawn small effect
-  if (Math.random() < 0.4) spawnPhaseParticle(p.x, p.y, phase.id);
-
-  // Update visible cavity overlay if drilling
-  if (phase.id === 'drill') {
-    updateCavityOverlay(best, 1 - toothState[best].progress);
-  }
-
-  if (toothState[best].progress >= 1.0) {
-    toothState[best].done = true;
-    onToothDone(best);
+  best.progress = (best.progress || 0) + dt / phase.hold;
+  spawnSparkleAt(p);
+  if (best.progress >= 1) {
+    gapsDone[best.id] = true;
+    burstParticles(p, ['💕','✨','💖','🌟'], 10);
+    flashRing(p, '#ffd0e0');
+    playPing();
+    updateProgress();
+    if (checkPhaseComplete()) advancePhase();
   }
 }
 
-function onToothDone(id) {
-  const t = TOOTH_POSITIONS[id];
-  const r = wrapEl.getBoundingClientRect();
-  const px = t.x * r.width;
-  const py = t.y * r.height;
+function processDrill(dt, p) {
+  const t = findClosestTooth(p, t => t.slot.state === 'cavity' && t.state === 'cavity');
+  if (!t) return;
+  t.progress += dt / phase.hold;
+  // Spark particles
+  if (Math.random() < 0.5) spawnSparkleAt(p, '⚡');
+  // Fade out cavity sprite as it gets drilled (sprite scales smaller and morphs to clean)
+  t.img.style.opacity = (1 - t.progress * 0.7).toString();
+  if (t.progress >= 1) {
+    t.state = 'clean';
+    t.img.src = TOOTH_SPRITE.clean;
+    t.img.style.opacity = '1';
+    t.el.classList.add('glow');
+    setTimeout(() => t.el.classList.remove('glow'), 700);
+    burstParticles(p, ['✨','⭐','💫','🌟','💎'], 14);
+    flashRing(p, '#ffd040');
+    playPing();
+    updateProgress();
+    if (checkPhaseComplete()) advancePhase();
+  }
+}
 
-  if (t.kind === 'dirty') {
-    spawnCleanFlash(px, py);
-    burstParticles(px, py, ['✨','⭐','💫'], 8);
-    playPing();
-  } else if (t.kind === 'gap') {
-    burstParticles(px, py, ['💕','✨','💖'], 6);
-    playPing();
-  } else if (t.kind === 'cavity') {
-    removeCavityOverlay(id);
-    burstParticles(px, py, ['✨','⭐','💫','🌟'], 12);
-    playPing();
-  } else if (t.kind === 'rotten') {
-    spawnRottenExtraction(px, py);
-    burstParticles(px, py, ['💖','⭐','✨','🌟','💫'], 18);
+function processPliers(dt, p) {
+  const t = findClosestTooth(p, t => t.slot.state === 'rotten' && t.state === 'rotten');
+  if (!t) return;
+  t.progress += dt / phase.hold;
+  // Tooth shakes harder + lifts as you pull
+  t.el.classList.add('shake');
+  t.el.style.transform = `translate(-50%, ${-50 - 30 * t.progress}%) rotate(${(Math.random()-0.5)*8}deg)`;
+  if (t.progress >= 1) {
+    t.state = 'extracted';
+    t.el.classList.remove('shake');
+    t.el.classList.add('extracted');
+    burstParticles(p, ['💖','⭐','✨','🌟','💫','💎'], 18);
+    flashRing(p, '#ff8aa8');
     playPop();
+    updateProgress();
+    if (checkPhaseComplete()) advancePhase();
   }
-
-  updateProgressBar();
-  if (checkPhaseComplete()) advancePhase();
 }
 
 // ============================================================================
-// VISUAL EFFECTS
+// EFFECTS
 // ============================================================================
-function spawnPhaseParticle(nx, ny, kind) {
+function spawnSparkleAt(p, override) {
+  if (Math.random() > 0.5) return;
   const r = wrapEl.getBoundingClientRect();
-  const px = nx * r.width;
-  const py = ny * r.height;
-  const emoji = kind === 'brush' ? ['✨','⭐','💧'][Math.floor(Math.random()*3)]
-              : kind === 'floss' ? ['💕','✨'][Math.floor(Math.random()*2)]
-              : kind === 'drill' ? ['💥','⚡','✨'][Math.floor(Math.random()*3)]
-              : ['💧','💕'][Math.floor(Math.random()*2)];
+  const px = p.x * r.width;
+  const py = p.y * r.height;
+  const emoji = override || ['✨','⭐','💧'][Math.floor(Math.random()*3)];
   spawnFloatingParticle(px, py, emoji);
 }
 
@@ -447,90 +513,30 @@ function spawnFloatingParticle(x, y, emoji) {
   tick();
 }
 
-function burstParticles(x, y, emojis, count) {
+function burstParticles(p, emojis, count) {
+  const r = wrapEl.getBoundingClientRect();
+  const px = p.x * r.width;
+  const py = p.y * r.height;
   for (let i = 0; i < count; i++) {
-    setTimeout(() => spawnFloatingParticle(x, y, emojis[Math.floor(Math.random() * emojis.length)]), i * 18);
+    setTimeout(() => spawnFloatingParticle(px, py, emojis[Math.floor(Math.random() * emojis.length)]), i * 18);
   }
 }
 
-function spawnCleanFlash(x, y) {
+function flashRing(p, color) {
+  const r = wrapEl.getBoundingClientRect();
   const el = document.createElement('div');
-  el.className = 'tooth-overlay clean-mark';
-  el.style.left = (x - 50) + 'px';
-  el.style.top = (y - 50) + 'px';
-  el.style.width = '100px';
-  el.style.height = '100px';
+  el.className = 'flash-ring';
+  el.style.borderColor = color;
+  el.style.left = (p.x * r.width - 30) + 'px';
+  el.style.top = (p.y * r.height - 30) + 'px';
+  el.style.width = '60px';
+  el.style.height = '60px';
   fxEl.appendChild(el);
   setTimeout(() => el.remove(), 600);
 }
 
-const cavityOverlays = {};
-function updateCavityOverlay(id, remaining) {
-  let el = cavityOverlays[id];
-  if (!el) {
-    const t = TOOTH_POSITIONS[id];
-    const r = wrapEl.getBoundingClientRect();
-    el = document.createElement('div');
-    el.className = 'tooth-overlay cavity-mark';
-    const size = 32;
-    el.style.left = (t.x * r.width - size/2) + 'px';
-    el.style.top = (t.y * r.height - size/2) + 'px';
-    el.style.width = size + 'px';
-    el.style.height = size + 'px';
-    fxEl.appendChild(el);
-    cavityOverlays[id] = el;
-  }
-  el.style.transform = `scale(${Math.max(0.05, remaining)})`;
-}
-function removeCavityOverlay(id) {
-  if (cavityOverlays[id]) {
-    cavityOverlays[id].remove();
-    delete cavityOverlays[id];
-  }
-}
-
-function spawnRottenExtraction(x, y) {
-  // The tooth flies up off-screen
-  const el = document.createElement('div');
-  el.style.position = 'absolute';
-  el.style.left = (x - 30) + 'px';
-  el.style.top = (y - 30) + 'px';
-  el.style.width = '60px';
-  el.style.height = '60px';
-  el.style.fontSize = '60px';
-  el.style.lineHeight = '1';
-  el.textContent = '🦷';
-  el.style.zIndex = '40';
-  el.style.willChange = 'transform,opacity';
-  fxEl.appendChild(el);
-  let life = 0, max = 1.4;
-  const vx = (Math.random() - 0.5) * 200;
-  const vy = -500;
-  const tick = () => {
-    life += 0.016;
-    if (life >= max) { el.remove(); return; }
-    const dx = vx * life;
-    const dy = vy * life + 800 * life * life;
-    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${life * 720}deg)`;
-    el.style.opacity = (1 - life / max).toString();
-    requestAnimationFrame(tick);
-  };
-  tick();
-
-  // Add a "gap" mark covering the rotten tooth's position
-  const r = wrapEl.getBoundingClientRect();
-  const gap = document.createElement('div');
-  gap.className = 'tooth-overlay gap-mark';
-  const size = 50;
-  gap.style.left = (x - size/2) + 'px';
-  gap.style.top = (y - size/2) + 'px';
-  gap.style.width = size + 'px';
-  gap.style.height = size + 'px';
-  fxEl.appendChild(gap);
-}
-
 // ============================================================================
-// CONFETTI (end screen)
+// CONFETTI
 // ============================================================================
 function spawnConfetti() {
   const colors = ['#ff5a85','#ffd47a','#a8e6a3','#9ed1ff','#c89df0','#ff8aa8'];
@@ -562,7 +568,7 @@ function spawnConfetti() {
 }
 
 // ============================================================================
-// AUDIO (synthesized — no asset files)
+// AUDIO (synth)
 // ============================================================================
 let audioCtx = null;
 function initAudio() {
@@ -611,14 +617,10 @@ function playPop() {
 function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
-  elapsed += dt;
   processInteraction(dt);
   requestAnimationFrame(loop);
 }
 
-// ============================================================================
-// BOOT
-// ============================================================================
 init();
 </script>
 </body>
