@@ -14,15 +14,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#fff5e0;font-family:
 #mouth-wrap{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;background:url('empty-mouth.webp') center center/contain no-repeat;background-color:#fff5e0;flex-shrink:0}
 
 /* TOOTH SPRITES — absolutely positioned over the empty-mouth image */
-.tooth{position:absolute;width:11%;aspect-ratio:1;pointer-events:none;will-change:transform,filter;transform:translate(-50%,-50%) scale(0);transition:transform 0.5s cubic-bezier(0.5,1.7,0.5,1),opacity 0.4s,filter 0.3s}
+.tooth{position:absolute;width:9%;aspect-ratio:1;pointer-events:none;will-change:transform,filter;transform:translate(-50%,-50%) scale(0);transition:transform 0.5s cubic-bezier(0.5,1.7,0.5,1),opacity 0.4s,filter 0.3s}
 .tooth.spawned{transform:translate(-50%,-50%) scale(1)}
-.tooth.dirty{filter:hue-rotate(-30deg) brightness(0.85) saturate(1.6)}
-.tooth.dirty::after{content:'';position:absolute;inset:20% 25% 30% 25%;background:radial-gradient(circle at 30% 40%,rgba(220,180,40,0.6),transparent 60%),radial-gradient(circle at 70% 60%,rgba(200,150,30,0.5),transparent 50%);border-radius:50%;pointer-events:none}
+.tooth.dirty{filter:sepia(0.6) saturate(1.8) hue-rotate(-20deg) brightness(0.92)}
 .tooth.extracted{transform:translate(-50%,-150%) scale(0.5) rotate(540deg);opacity:0;pointer-events:none}
-.tooth img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.18))}
+.tooth img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.22))}
 .tooth.shake img{animation:toothShake 0.12s ease-in-out infinite alternate}
 @keyframes toothShake{from{transform:translate(-2px,0) rotate(-3deg)}to{transform:translate(2px,0) rotate(3deg)}}
 .tooth.glow{filter:drop-shadow(0 0 12px rgba(255,220,80,0.9)) drop-shadow(0 0 24px rgba(255,180,40,0.6))}
+/* Cavity overlay — procedural black hole layered on a clean tooth */
+.tooth .cavity-hole{position:absolute;left:50%;top:50%;width:40%;height:40%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#0a0408 30%,#241016 60%,transparent 78%);box-shadow:inset 0 2px 4px rgba(0,0,0,0.5);transition:transform 0.25s,opacity 0.25s;pointer-events:none}
 
 /* HUD */
 #hud{position:fixed;top:0;left:0;right:0;z-index:50;padding:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
@@ -137,7 +138,6 @@ const TOOL_IMAGES = {
 
 const TOOTH_SPRITE = {
   clean:  'tooth-clean.webp',
-  cavity: 'tooth-cavity.webp',
   rotten: 'tooth-rotten.webp',
 };
 
@@ -145,27 +145,30 @@ const TOOTH_SPRITE = {
 // (x, y normalized 0-1 relative to mouth-wrap)
 // Each tooth has an INITIAL state that determines what the player does.
 // state options: 'clean' | 'dirty' | 'cavity' | 'rotten'
+// Slot positions matching the new STANDING TOY's horseshoe opening.
+// The opening visible inside the egg-shaped pink shell goes roughly from
+// y=0.20 (top) to y=0.55 (bottom), x=0.32 to x=0.70.
 const TOOTH_SLOTS = [
-  // ---- TOP arc (along the upper gum line inside the open mouth)
-  { id: 't0', x: 0.25, y: 0.55, state: 'dirty'  },
-  { id: 't1', x: 0.34, y: 0.52, state: 'cavity' },
-  { id: 't2', x: 0.44, y: 0.50, state: 'clean'  },
-  { id: 't3', x: 0.55, y: 0.50, state: 'dirty'  },
-  { id: 't4', x: 0.65, y: 0.52, state: 'rotten' },
-  { id: 't5', x: 0.74, y: 0.55, state: 'clean'  },
-  // ---- BOTTOM arc (along the lower gum line)
-  { id: 't6', x: 0.27, y: 0.74, state: 'dirty'  },
-  { id: 't7', x: 0.36, y: 0.77, state: 'clean'  },
-  { id: 't8', x: 0.45, y: 0.78, state: 'cavity' },
-  { id: 't9', x: 0.55, y: 0.78, state: 'dirty'  },
-  { id: 't10', x: 0.64, y: 0.77, state: 'clean' },
-  { id: 't11', x: 0.73, y: 0.74, state: 'clean' },
+  // ---- TOP arc (curving up along the top of the U opening)
+  { id: 't0', x: 0.34, y: 0.27, state: 'dirty'  },
+  { id: 't1', x: 0.41, y: 0.23, state: 'cavity' },
+  { id: 't2', x: 0.49, y: 0.21, state: 'clean'  },
+  { id: 't3', x: 0.57, y: 0.21, state: 'dirty'  },
+  { id: 't4', x: 0.64, y: 0.23, state: 'rotten' },
+  { id: 't5', x: 0.71, y: 0.27, state: 'clean'  },
+  // ---- BOTTOM arc (curving down along the bottom of the U opening)
+  { id: 't6', x: 0.34, y: 0.50, state: 'dirty'  },
+  { id: 't7', x: 0.41, y: 0.53, state: 'clean'  },
+  { id: 't8', x: 0.49, y: 0.55, state: 'cavity' },
+  { id: 't9', x: 0.57, y: 0.55, state: 'dirty'  },
+  { id: 't10', x: 0.64, y: 0.53, state: 'clean' },
+  { id: 't11', x: 0.71, y: 0.50, state: 'clean' },
 ];
 
 const FLOSS_GAPS = [
-  { id: 'g0', x: 0.39, y: 0.51 },
-  { id: 'g1', x: 0.50, y: 0.50 },
-  { id: 'g2', x: 0.50, y: 0.78 },
+  { id: 'g0', x: 0.45, y: 0.22 },
+  { id: 'g1', x: 0.53, y: 0.21 },
+  { id: 'g2', x: 0.49, y: 0.55 },
 ];
 
 // Phase config
@@ -218,12 +221,20 @@ function init() {
     el.style.left = (slot.x * 100) + '%';
     el.style.top = (slot.y * 100) + '%';
     const img = document.createElement('img');
-    img.src = TOOTH_SPRITE[slot.state === 'dirty' ? 'clean' : slot.state];  // dirty uses clean sprite + filter
+    // All states use the clean sprite as base; rotten uses rotten sprite.
+    // 'dirty' = clean + CSS filter. 'cavity' = clean + procedural black hole div.
+    img.src = TOOTH_SPRITE[slot.state === 'rotten' ? 'rotten' : 'clean'];
     el.appendChild(img);
+    let cavityHole = null;
     if (slot.state === 'dirty') el.classList.add('dirty');
-    if (slot.state === 'rotten') el.classList.add('shake');  // wiggling rotten tooth
+    if (slot.state === 'rotten') el.classList.add('shake');
+    if (slot.state === 'cavity') {
+      cavityHole = document.createElement('div');
+      cavityHole.className = 'cavity-hole';
+      el.appendChild(cavityHole);
+    }
     teethLayer.appendChild(el);
-    teeth[slot.id] = { state: slot.state, progress: 0, el, img, slot };
+    teeth[slot.id] = { state: slot.state, progress: 0, el, img, cavityHole, slot };
   }
   // Stagger spawn animation
   setTimeout(() => {
@@ -439,14 +450,18 @@ function processDrill(dt, p) {
   const t = findClosestTooth(p, t => t.slot.state === 'cavity' && t.state === 'cavity');
   if (!t) return;
   t.progress += dt / phase.hold;
-  // Spark particles
   if (Math.random() < 0.5) spawnSparkleAt(p, '⚡');
-  // Fade out cavity sprite as it gets drilled (sprite scales smaller and morphs to clean)
-  t.img.style.opacity = (1 - t.progress * 0.7).toString();
+  // Shrink the procedural cavity hole as drilling progresses
+  if (t.cavityHole) {
+    const remaining = Math.max(0, 1 - t.progress);
+    t.cavityHole.style.transform = `translate(-50%, -50%) scale(${remaining})`;
+  }
   if (t.progress >= 1) {
     t.state = 'clean';
-    t.img.src = TOOTH_SPRITE.clean;
-    t.img.style.opacity = '1';
+    if (t.cavityHole) {
+      t.cavityHole.remove();
+      t.cavityHole = null;
+    }
     t.el.classList.add('glow');
     setTimeout(() => t.el.classList.remove('glow'), 700);
     burstParticles(p, ['✨','⭐','💫','🌟','💎'], 14);
